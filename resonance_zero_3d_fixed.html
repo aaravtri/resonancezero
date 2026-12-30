@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RESONANCE ZERO — Chapter 01</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--gold:#d9b879;--ink:#101314;--glass:rgba(12,16,17,.78)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:#f1eee8;font-family:Manrope,system-ui}
+canvas{display:block}#game{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:22px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-size:11px;letter-spacing:.28em;color:#d9d0c1;font-weight:800}.chapter{font:10px 'DM Mono';color:#a7a49d;letter-spacing:.13em;margin-top:7px}
+.objective{background:var(--glass);border:1px solid #ffffff22;padding:12px 16px;min-width:235px;backdrop-filter:blur(12px)}
+.objective small{display:block;color:var(--gold);font:10px 'DM Mono';letter-spacing:.16em;margin-bottom:5px}.objective b{font-size:13px;font-weight:600}
+.crosshair{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 8px #000}
+.bottom{position:absolute;bottom:22px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:end}
+.hint{font:10px 'DM Mono';color:#d4d0c8;letter-spacing:.08em;text-shadow:0 2px 5px #000}
+.prompt{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);padding:10px 15px;background:#0c1012d9;border:1px solid #d9b87970;color:#f5eee1;font:11px 'DM Mono';letter-spacing:.08em;opacity:0;transition:opacity .15s}
+.dialogue{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(680px,calc(100% - 36px));background:linear-gradient(120deg,rgba(10,14,15,.94),rgba(17,20,20,.88));border:1px solid #d9b87955;padding:18px 22px;display:none;box-shadow:0 16px 70px #0008}
+.speaker{font:10px 'DM Mono';color:var(--gold);letter-spacing:.2em;margin-bottom:8px}.line{font-size:15px;line-height:1.55}.continue{float:right;color:#c8c2b8;font:10px 'DM Mono';margin-top:10px}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(5,9,10,.94),rgba(5,9,10,.48)),url('https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=2000&q=85') center/cover;z-index:5}
+.menuinner{width:min(900px,calc(100% - 42px));padding:20px 0}.eyebrow{font:11px 'DM Mono';letter-spacing:.35em;color:var(--gold)}h1{font-size:clamp(42px,8vw,88px);line-height:.9;letter-spacing:-.075em;margin:20px 0 14px;font-weight:800}h1 span{color:var(--gold)}.sub{max-width:470px;color:#c5c5c0;font-size:14px;line-height:1.7;margin-bottom:34px}
+.modes{display:flex;gap:12px;flex-wrap:wrap}.mode{width:225px;text-align:left;padding:17px 18px;color:#eee;background:#111a;border:1px solid #ffffff35;cursor:pointer;transition:.2s;font-family:inherit}.mode:hover{border-color:var(--gold);background:#1a1b19}.mode strong{display:block;font-size:15px;margin-bottom:6px}.mode small{color:#aaa;font-size:11px;line-height:1.5}
+#fade{position:fixed;inset:0;background:#050707;opacity:0;pointer-events:none;z-index:4;transition:opacity 1.1s}
+#toast{position:absolute;top:24%;left:50%;transform:translateX(-50%);font:11px 'DM Mono';letter-spacing:.18em;color:#e9dfcb;text-shadow:0 2px 15px #000;opacity:0;transition:opacity .6s;text-align:center}
+#maplabel{position:absolute;right:26px;bottom:70px;color:#b8b4ab;font:9px 'DM Mono';letter-spacing:.12em}
+#settings{position:fixed;right:20px;top:75px;background:#101516dc;border:1px solid #ffffff30;padding:12px 14px;z-index:3;font:10px 'DM Mono';color:#d4d0c8;display:none;line-height:1.8}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="menu"><div class="menuinner"><div class="eyebrow">AN INTERACTIVE STORY • BUILD 0.2</div><h1>RESONANCE<br><span>ZERO</span></h1><div class="sub">A normal school day. Two friends. One student who thinks the universe revolves around him. Then the sky tears open.</div><div class="modes"><button class="mode" id="story"><strong>01 / STORY MODE</strong><small>Play the opening chapter. Your choices shape the conversations.</small></button><button class="mode" id="multi"><strong>02 / MULTIPLAYER</strong><small>Local prototype sandbox. Orb assignment is randomized for this session.</small></button></div><div class="chapter" style="margin-top:22px">WASD MOVE · MOUSE LOOK · E INTERACT · ESC RELEASE MOUSE</div></div></div>
+<div id="fade"></div>
+<div id="hud"><div class="top"><div><div class="brand">RESONANCE ZERO</div><div class="chapter">CHAPTER 01 — THE FIRST SIGNAL</div></div><div class="objective"><small>CURRENT OBJECTIVE</small><b id="objective">Settle into class</b></div></div><div class="crosshair"></div><div id="prompt" class="prompt">[E] TALK</div><div id="toast"></div><div class="bottom"><div class="hint">W A S D — MOVE<br>SHIFT — WALK FASTER · E — INTERACT</div><div class="hint" id="status">THANE HIGH SCHOOL · 10:42 AM</div></div><div id="maplabel">DAY 01 / ORDINARY MORNING</div><div class="dialogue" id="dialogue"><div class="speaker" id="speaker">AKARI</div><div class="line" id="line"></div><div class="continue">E / CLICK TO CONTINUE ▸</div></div></div>
+<div id="settings">MOUSE: LOCKED<br>QUALITY: HIGH<br>ESC: RELEASE CURSOR</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js';
+
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ca9aa);scene.fog=new THREE.FogExp2(0x9ca9aa,.012);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);camera.position.set(0,1.68,6.4);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;mount.appendChild(renderer.domElement);
+const controls=new PointerLockControls(camera,renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xdce8ed,0x5b5147,2.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe5c0,3.0);sun.position.set(-8,12,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-20;sun.shadow.camera.right=20;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const floorMat=mat(0x77756e),wallMat=mat(0xb7b2a7),deskMat=mat(0x684a34),metal=mat(0x343b3b,.45,.65),boardMat=mat(0x202c2b,.95),cloth=mat(0x27343b),skin=mat(0xc58f70),hair=mat(0x17191b,.9),shoe=mat(0x171819);
+function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(parent,x,y,z,rt,rb,h,material){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function room(){
+ box(scene,0,-.18,0,18,.35,20,floorMat);
+ box(scene,0,4.3,-10,18,8.8,.35,wallMat);box(scene,-9,4.3,0,.35,8.8,20,wallMat);box(scene,9,4.3,0,.35,8.8,20,wallMat);
+ box(scene,0,8.7,0,18,.25,20,mat(0xd0c9ba));
+ // back board
+ box(scene,0,3.25,-9.76,7.5,1.7,.12,mat(0x554d42));box(scene,0,3.25,-9.67,7.25,1.48,.06,boardMat);
+ // board writing strokes
+ const chalk=mat(0xd9ded3);for(let i=0;i<6;i++)box(scene,-2.3+(i%3)*1.25,3.55-Math.floor(i/3)*.42,-9.59,.85,.025,.012,chalk);
+ box(scene,0,1.05,-8.7,3.2,.18,1.15,deskMat);box(scene,0,.55,-8.35,.15,1,.15,metal);
+ // windows right
+ for(let i=0;i<4;i++){let z=-6+i*4;box(scene,8.79,4,z,.08,2.4,2.7,mat(0x9bbbc2,.2,.1));box(scene,8.72,4,z,.1,2.55,.07,mat(0xddd8ce));box(scene,8.72,4,z,.1,.07,2.8,mat(0xddd8ce));}
+ // desks
+ for(let row=0;row<4;row++)for(let col=0;col<3;col++){let x=-4+col*4,z=-5+row*3.3;box(scene,x,1.05,z,2.1,.16,1.15,deskMat);for(let dx of [-.85,.85])for(let dz of [-.4,.4])cylinder(scene,x+dx,.52,z+dz,.045,.05,1.05,metal);box(scene,x, .48,z+1,1.5,.12,.12,metal);}
+ // teacher podium
+ box(scene,0,.65,-7.5,1.7,1.3,.8,deskMat);
+ // door
+ box(scene,-8.78,1.65,7.5,.12,3.3,1.8,mat(0x4b382b));
+}
+room();
+function makePerson(name,x,z,shirt,role){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const shirtM=mat(shirt),pants=mat(0x30343a),head= new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),skin);head.position.y=1.62;head.castShadow=true;g.add(head);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.55,5,10),shirtM);torso.position.y=1.12;torso.castShadow=true;g.add(torso);
+ const haircap=new THREE.Mesh(new THREE.SphereGeometry(.29,16,10,0,Math.PI*2,0,Math.PI*.55),role==='teacher'?mat(0x77736c):hair);haircap.position.set(0,1.78,-.015);g.add(haircap);
+ const legs=[];for(let s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.55,4,8),pants);leg.position.set(s*.16,.48,0);leg.castShadow=true;g.add(leg);legs.push(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.48,4,8),skin);arm.position.set(s*.4,1.15,0);arm.rotation.z=s*-.12;g.add(arm);}
+ const eyes=mat(0x17191a);for(let s of [-1,1]){let e=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyes);e.position.set(s*.095,1.66,-.252);g.add(e)}
+ g.userData={name,role,legs,baseY:0,phase:Math.random()*6, target:null, mood:'idle'};return g;
+}
+const akari=makePerson('Akari Mizuno',-2.7,1.1,0x7a7770,'friend');akari.rotation.y=.25;
+const daichi=makePerson('Daichi Shirogane',2.4,.8,0x3e5962,'friend');daichi.rotation.y=-.3;
+const kaito=makePerson('Kaito Arashi',-3.5,-6.9,0x742d2b,'student');kaito.rotation.y=.2;
+const teacher=makePerson('Mr. Hagamuro',0,-7.7,0x343b43,'teacher');teacher.scale.set(1.08,1.08,1.08);
+function chair(x,z){box(scene,x,.65,z,.75,.12,.75,mat(0x414443));for(let dx of [-.3,.3])cylinder(scene,x+dx,.33,z,.035,.04,.65,metal);box(scene,x,.95,z+.32,.75,.65,.1,mat(0x414443));}
+chair(-2.7,1.9);chair(2.4,1.6);
+const outside=new THREE.Group();outside.position.set(0,-100,0);scene.add(outside);
+function makeMeteor(){
+ const geo=new THREE.IcosahedronGeometry(1.25,2);const m=new THREE.Mesh(geo,mat(0x4c4038,.95));m.scale.set(1.2,.8,1);m.castShadow=true;outside.add(m);
+ const glow=new THREE.PointLight(0xff6b28,20,22);glow.position.set(0,1,0);outside.add(glow);
+ for(let i=0;i<7;i++){let f=new THREE.Mesh(new THREE.SphereGeometry(.13+Math.random()*.2,8,8),new THREE.MeshBasicMaterial({color:0xff7a2c}));f.position.set((Math.random()-.5)*2,Math.random()*1.5,(Math.random()-.5)*2);outside.add(f)}
+ return m;
+}
+const meteor=makeMeteor();
+let phase='menu',mode='story',dialogueQueue=[],talking=false,near=null,orb=null,meteorStarted=false,playerSpeed=4.2,keys={};let worldClock=0;
+const objective=document.querySelector('#objective'),prompt=document.querySelector('#prompt'),dialogue=document.querySelector('#dialogue'),speaker=document.querySelector('#speaker'),line=document.querySelector('#line'),toast=document.querySelector('#toast'),fade=document.querySelector('#fade');
+function notify(t){toast.textContent=t;toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,2300)}
+function setObjective(t){objective.textContent=t}
+function talk(who,lines){if(talking)return;dialogueQueue=lines.map(x=>({who,text:x}));talking=true;showLine()}
+function showLine(){if(!dialogueQueue.length){talking=false;dialogue.style.display='none';return}let d=dialogueQueue.shift();speaker.textContent=d.who.toUpperCase();line.textContent=d.text;dialogue.style.display='block'}
+function interact(){if(talking){showLine();return}if(!near)return;
+ if(near===akari)talk('Akari Mizuno',['You look half asleep. Did you finish the physics notes?','I saved you a seat. Try not to get us both in trouble today.']);
+ else if(near===daichi)talk('Daichi Shirogane',['Morning. Something feels off today. The lights flickered twice on my way in.','Anyway, Hagamuro is already in a mood. Keep your head down.']);
+ else if(near===kaito)talk('Kaito Arashi',['You two should pay attention. Something big is about to happen. I can feel it.','When it happens, just remember you heard it from me first.']);
+ else if(near===teacher)talk('Mr. Hagamuro',['Eyes on the board, everyone. Today we are discussing energy transfer.','A system can appear stable right up until the moment it is not.']);
+}
+function start(which){mode=which;document.querySelector('#menu').style.display='none';phase='class';setObjective('Settle into class');notify(which==='story'?'STORY MODE — CHAPTER 01':'MULTIPLAYER SANDBOX — ORB RANDOMIZER');renderer.domElement.requestPointerLock?.();controls.lock();camera.position.set(0,1.68,6.4);camera.rotation.set(0,0,0); }
+document.querySelector('#story').onclick=()=>start('story');document.querySelector('#multi').onclick=()=>start('multi');
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape'){document.querySelector('#settings').style.display='block';setTimeout(()=>document.querySelector('#settings').style.display='none',1800)}});
+document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('click',()=>{if(talking)showLine();else if(phase!=='menu'&&!controls.isLocked)controls.lock()});
+function distance(a,b){return a.position.distanceTo(b.position)}
+function createOrb(color,replace=true){if(replace&&orb)scene.remove(orb);const group=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,2),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.5,roughness:.2,metalness:.3}));group.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.018,8,80),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;group.add(ring);const light=new THREE.PointLight(color,10,9);group.add(light);group.position.set(0,.8,0);scene.add(group);orb=group;return group}
+function triggerMeteor(){if(meteorStarted)return;meteorStarted=true;phase='meteor';setObjective('Investigate the disturbance');fade.style.opacity=.72;setTimeout(()=>{fade.style.opacity=0;notify('A SOUND RIPS THROUGH THE SKY');},900);setTimeout(()=>{talk('Akari Mizuno',['WHAT WAS THAT?! That came from outside!']);},1800);setTimeout(()=>talk('Kaito Arashi',['Did you hear that?! It is coming for me. I know it.','Everyone, move! You are about to witness something incredible.']),4500);setTimeout(()=>{setObjective('Follow everyone to the backyard');notify('THE SCHOOL IS IN CHAOS');phase='evacuate';},7200)}
+function crashSite(){// transform classroom into outdoor school yard via scenic distant courtyard
+ scene.fog=new THREE.FogExp2(0x777b78,.009);scene.background=new THREE.Color(0x737d7d);
+ const yard=new THREE.Group();scene.add(yard);box(yard,0,-.35,-2,42,.4,42,mat(0x5d625d));for(let i=0;i<14;i++){let x=(Math.random()-.5)*30,z=-12-Math.random()*25;let tree=cylinder(yard,x,1,z,.15,.25,2,mat(0x40382e));let leaves=new THREE.Mesh(new THREE.SphereGeometry(1.1,8,7),mat(0x35463c));leaves.position.set(x,2.5,z);yard.add(leaves)}
+ // hide room walls for courtyard and add meteor crater
+ scene.children.forEach(o=>{if(o!==yard&&o!==camera&&o!==hemi&&o!==sun&&o!==meteor&&o!==orb&&o.type!=='AmbientLight')o.visible=false});
+ const crater= new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.8,.55,32),mat(0x272321));crater.position.set(0,-.08,-7);yard.add(crater);
+ meteor.position.set(0,.85,-7);meteor.visible=true;yard.add(meteor);meteor.position.set(0,.85,-7);
+ createOrb(0x111111,false).position.set(0,.75,-7);
+ const red=createOrb(0xb71e25,false);red.position.set(-1.7,.8,-7.4);
+ setObjective('Approach the fallen orbs');phase='orb';
+}
+function chooseOrb(){let colors=[0x111111,0xb71e25,0x2765b8,0x2c9b71,0x9a55d1,0xd8a22b];let chosen=mode==='story'?0x111111:colors[Math.floor(Math.random()*colors.length)];createOrb(chosen);orb.position.set(0,.8,-7);notify('ORB SIGNATURE DETECTED');talk('Unknown signal',['A low vibration moves through your chest. The orb is responding to you.']);setObjective('Reach for the orb');phase='pickup'}
+function pickOrb(){let c=orb.children[0].material.color.getHex();let names={1776411:'BLACK',12066341:'RED',0x2765b8:'BLUE',0x2c9b71:'GREEN',0x9a55d1:'VIOLET',0xd8a22b:'GOLD'};let name=mode==='story'?'BLACK':(c===0xb71e25?'RED':c===0x2765b8?'BLUE':c===0x2c9b71?'GREEN':c===0x9a55d1?'VIOLET':c===0xd8a22b?'GOLD':'BLACK');notify('YOU RECEIVED: '+name+' ORB');setObjective('The first signal has awakened');phase='end';talk('Daichi Shirogane',['Okay. That thing just lit up in your hands. Tell me you saw that too.']);setTimeout(()=>talk('Kaito Arashi',['A red one. Of course. This is the one meant for me. You all saw it, right?']),4500)}
+// classroom ambience particles/dust
+const dust=new THREE.Group();scene.add(dust);for(let i=0;i<90;i++){let p=new THREE.Mesh(new THREE.SphereGeometry(.012,5,5),new THREE.MeshBasicMaterial({color:0xf5dfb6,transparent:true,opacity:.38}));p.position.set((Math.random()-.5)*16,Math.random()*7,(Math.random()-.5)*18);p.userData.v=Math.random()*.25+.05;dust.add(p)}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);worldClock+=dt;
+ if(phase!=='menu'&&controls.isLocked&&!talking){let forward=Number(keys.KeyW)-Number(keys.KeyS),side=Number(keys.KeyD)-Number(keys.KeyA);let v=playerSpeed*(keys.ShiftLeft?1.55:1);let dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y=0;dir.normalize();let right=new THREE.Vector3().crossVectors(dir,camera.up).normalize();camera.position.addScaledVector(dir,forward*v*dt);camera.position.addScaledVector(right,side*v*dt);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-8.1,8.1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-9,9);camera.position.y=1.68;}
+ // NPC idle breathing, head/body subtle reactive facing
+ const people=[akari,daichi,kaito,teacher];for(let p of people){p.position.y=Math.sin(worldClock*1.6+p.userData.phase)*.018;if(p.userData.role==='friend'&&phase==='class'){let d=distance(camera,p);if(d<4.8){let target=Math.atan2(camera.position.x-p.position.x,camera.position.z-p.position.z);p.rotation.y=THREE.MathUtils.lerp(p.rotation.y,target,.025)}else p.rotation.y+=Math.sin(worldClock*.4+p.userData.phase)*.0008;}p.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(worldClock*1.8+p.userData.phase+i)*.025);}
+ if(phase==='class'&&worldClock>10){setObjective('Talk to Akari or Daichi');}
+ if(phase==='class'&&worldClock>24){triggerMeteor()}
+ // proximity ray check
+ near=null;let candidates=phase==='class'?[akari,daichi,kaito,teacher]:phase==='evacuate'?[kaito,akari,daichi]:[];let best=4.2;
+ for(let p of candidates){let d=distance(camera,p);if(d<best){let dir=p.position.clone().sub(camera.position);let forward=new THREE.Vector3();camera.getWorldDirection(forward);if(dir.normalize().dot(forward)>.2){best=d;near=p}}}
+ if(phase==='class'&&near){prompt.style.opacity=1;prompt.textContent='[E] TALK TO '+near.userData.name.toUpperCase()}else if(phase==='orb'&&distance(camera,new THREE.Vector3(0,.8,-7))<3.4){prompt.style.opacity=1;prompt.textContent='[E] EXAMINE THE ORBS';near='orb'}else if(phase==='pickup'&&distance(camera,new THREE.Vector3(0,.8,-7))<3.4){prompt.style.opacity=1;prompt.textContent='[E] TAKE THE ORB';near='pickup'}else{prompt.style.opacity=0;if(near==='orb'||near==='pickup')near=null}
+ if(keys.KeyE&&near==='orb'){keys.KeyE=false;chooseOrb()}if(keys.KeyE&&near==='pickup'){keys.KeyE=false;pickOrb()}
+ if(phase==='class'&&camera.position.z<-4.5&&worldClock>6){setObjective('Listen, or talk to your friends');}
+ if(phase==='evacuate'&&camera.position.z<-8.5){crashSite();camera.position.set(0,1.68,2.8)}
+ if(phase==='orb'&&camera.position.z<-3.8){setObjective('The orbs are just ahead');}
+ if(orb){orb.rotation.y+=dt*.7;orb.position.y=.8+Math.sin(worldClock*2)*.08;orb.children.forEach((o,i)=>{if(i===1)o.rotation.z+=dt*.6})}
+ dust.children.forEach(p=>{p.position.y+=p.userData.v*dt;if(p.position.y>7.5)p.position.y=0});
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
