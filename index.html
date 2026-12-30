@@ -41,7 +41,20 @@ canvas{display:block}#game{position:fixed;inset:0}#hud{position:fixed;inset:0;po
   }
 }
 </script>
-<script type="module">
+
+window.addEventListener('error', (event) => {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;padding:14px;background:#260d0d;color:#fff;border:1px solid #ff6666;font:13px monospace;white-space:pre-wrap';
+  panel.textContent = 'GAME ERROR: ' + (event.message || 'Unknown JavaScript error') + '\\n' + (event.filename || '') + ':' + (event.lineno || '');
+  document.body.appendChild(panel);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;padding:14px;background:#260d0d;color:#fff;border:1px solid #ff6666;font:13px monospace;white-space:pre-wrap';
+  panel.textContent = 'GAME LOAD ERROR: ' + String(event.reason);
+  document.body.appendChild(panel);
+});
+\n<script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js';
 
@@ -110,7 +123,7 @@ function interact(){if(talking){showLine();return}if(!near)return;
  else if(near===kaito)talk('Kaito Arashi',['You two should pay attention. Something big is about to happen. I can feel it.','When it happens, just remember you heard it from me first.']);
  else if(near===teacher)talk('Mr. Hagamuro',['Eyes on the board, everyone. Today we are discussing energy transfer.','A system can appear stable right up until the moment it is not.']);
 }
-function start(which){mode=which;document.querySelector('#menu').style.display='none';phase='class';setObjective('Settle into class');notify(which==='story'?'STORY MODE — CHAPTER 01':'MULTIPLAYER SANDBOX — ORB RANDOMIZER');renderer.domElement.requestPointerLock?.();controls.lock();camera.position.set(0,1.68,6.4);camera.rotation.set(0,0,0); }
+function start(which){mode=which;worldClock=0;meteorStarted=false;fade.style.opacity=0;document.querySelector('#menu').style.display='none';phase='class';setObjective('Settle into class');notify(which==='story'?'STORY MODE — CHAPTER 01':'MULTIPLAYER SANDBOX — ORB RANDOMIZER');renderer.domElement.requestPointerLock?.();controls.lock();camera.position.set(0,1.68,6.4);camera.lookAt(0,1.55,-8); }
 document.querySelector('#story').onclick=()=>start('story');document.querySelector('#multi').onclick=()=>start('multi');
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape'){document.querySelector('#settings').style.display='block';setTimeout(()=>document.querySelector('#settings').style.display='none',1800)}});
 document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('click',()=>{if(talking)showLine();else if(phase!=='menu'&&!controls.isLocked)controls.lock()});
